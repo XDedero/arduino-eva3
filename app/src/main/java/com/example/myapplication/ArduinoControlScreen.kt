@@ -32,7 +32,7 @@ import java.util.Locale
 fun enviarComandoArduino(endpoint: String, coroutineScope: kotlinx.coroutines.CoroutineScope) {
     coroutineScope.launch(Dispatchers.IO) {
         try {
-            val url = URL("http://10.138.6.1/$endpoint")
+            val url = URL("http://10.70.240.1/$endpoint")
             val connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.connectTimeout = 3000
@@ -54,7 +54,7 @@ fun enviarComandoArduino(endpoint: String, coroutineScope: kotlinx.coroutines.Co
 suspend fun consultarContadorGatoArduino(): Int? {
     return withContext(Dispatchers.IO) {
         try {
-            val url = URL("http://10.138.6.1/estado_gato")
+            val url = URL("http://10.70.240.1/estado_gato")
             val connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.connectTimeout = 3000
@@ -62,11 +62,15 @@ suspend fun consultarContadorGatoArduino(): Int? {
 
             if (connection.responseCode == 200) {
                 val responseText = connection.inputStream.bufferedReader().readText()
-                responseText.trim().toIntOrNull()
+                val count = responseText.trim().toIntOrNull()
+                println("POLING OK: Respuesta del arduino = '$responseText' -> Parseado como: $count")
+                count
             } else {
+                println("POLING ERROR: Código HTTP = ${connection.responseCode}")
                 null
             }
         } catch (e: Exception) {
+            println("POLING ERROR EXCEPTION: ${e.message}")
             null
         }
     }
