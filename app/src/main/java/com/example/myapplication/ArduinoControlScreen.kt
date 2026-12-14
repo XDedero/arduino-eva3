@@ -27,7 +27,8 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import io.github.jan.supabase.postgrest.postgrest
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 
 // Función para comunicarse con el ESP8266/ESP32 en un hilo de fondo (Dispatchers.IO)
 fun enviarComandoArduino(endpoint: String, coroutineScope: kotlinx.coroutines.CoroutineScope) {
@@ -111,12 +112,16 @@ fun ArduinoControlScreen(onLogout: () -> Unit = {}) {
                     val currentTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
                     historyLog.add(0, "[$currentTime] ¡Gato detectado! Total: $catExitCount")
 
-                    coroutineScope.launch {
-                        try {
-                            Supabase.client.postgrest.from("detections").insert(DetectionLog(catExitCount))
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
+                    try {
+                        val db = Firebase.firestore
+                        val detectionData = hashMapOf(
+                            "counter_value" to catExitCount,
+                            "source" to "arduino",
+                            "detection_time" to System.currentTimeMillis()
+                        )
+                        db.collection("detections").add(detectionData)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                     }
 
                     // Cambiar a Rojo temporalmente

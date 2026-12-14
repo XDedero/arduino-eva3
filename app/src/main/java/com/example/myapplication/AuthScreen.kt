@@ -17,7 +17,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.jan.supabase.postgrest.postgrest
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -177,12 +178,16 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     if (storedPassword == null) {
                         errorMessage = "Usuario no registrado. Regístrese primero."
                     } else if (storedPassword == password) {
-                        coroutineScope.launch {
-                            try {
-                                Supabase.client.postgrest.from("login_logs").insert(LoginLog(username, "SUCCESS"))
-                            } catch (e: Exception) {
-                                e.printStackTrace() // Si no hay internet, fallará aquí pero no bloqueará a la app
-                            }
+                        try {
+                            val db = Firebase.firestore
+                            val logData = hashMapOf(
+                                "username" to username,
+                                "status" to "SUCCESS",
+                                "login_time" to System.currentTimeMillis()
+                            )
+                            db.collection("login_logs").add(logData)
+                        } catch (e: Exception) {
+                            e.printStackTrace() 
                         }
                         onAuthSuccess()
                     } else {
