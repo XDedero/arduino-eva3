@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "306050976579",
-    "project_id": "device-streaming-22ef63ec",
-    "storage_bucket": "device-streaming-22ef63ec.firebasestorage.app"
+    "project_number": "561130109558",
+    "project_id": "arduino-iot-c9a10",
+    "storage_bucket": "arduino-iot-c9a10.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:306050976579:android:46742abe80d384576cfdf6",
+        "mobilesdk_app_id": "1:561130109558:android:b550e0f4125f3795dfbd57",
         "android_client_info": {
           "package_name": "com.example.myapplication"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyClyXYQA2oeKTXnD84xCe6ssqSdMU_0_x0"
+          "current_key": "AIzaSyDMTjOC5Z4UOWPP7_Ciy5QcoNFCMJuVXvc"
         }
       ],
       "services": {
