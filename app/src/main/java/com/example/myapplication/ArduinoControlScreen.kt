@@ -94,49 +94,70 @@ fun ArduinoControlScreen(onLogout: () -> Unit = {}) {
     // UI State para saber qué pantalla se muestra dentro del drawer
     var currentScreen by remember { mutableStateOf("inicio") }
     
-    // Estado visual del círculo (0 = Apagado, 1 = Verde, 2 = Amarillo, 3 = Rojo)
+    // Estado visual del círculo (0 = Apagado, 1 = Verde, 2 = Amarillo, 3 = Rojo, 4 = Desconectado)
     var visualState by remember { mutableIntStateOf(1) }
     
-    // Polling automático (Preguntar al Arduino cada 3 segundos)
+    // Polling automático y Mecanismo de Reconexión
     LaunchedEffect(isSystemActive) {
         if (isSystemActive) {
             visualState = 1 // Verde - Reposo
+            var failedAttempts = 0
+            var isConnected = true
+
             while (true) {
                 val arduinoCount = consultarContadorGatoArduino()
                 
-                // Print to console to debug the connection
                 println("POLING ARDUINO: count = $arduinoCount, current = $catExitCount")
 
-                if (arduinoCount != null && arduinoCount > catExitCount) {
-                    catExitCount = arduinoCount
-                    val currentTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-                    historyLog.add(0, "[$currentTime] ¡Gato detectado! Total: $catExitCount")
-
-                    try {
-                        val db = Firebase.firestore
-                        val detectionData = hashMapOf(
-                            "counter_value" to catExitCount,
-                            "source" to "arduino",
-                            "detection_time" to System.currentTimeMillis()
-                        )
-                        db.collection("detections").add(detectionData)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
+                if (arduinoCount != null) {
+                    // Si recuperamos la conexión
+                    if (!isConnected) {
+                        isConnected = true
+                        failedAttempts = 0
+                        visualState = 1 // Volvemos a verde (Conectado)
+                        
+                        val currentTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+                        historyLog.add(0, "[$currentTime] Sistema Reconectado exitosamente")
                     }
 
-                    // Cambiar a Rojo temporalmente
-                    visualState = 3
-                } else if (arduinoCount != null && arduinoCount < catExitCount) {
-                    // Sincronizar hacia abajo (ej. si arduino se reinicia)
-                    catExitCount = arduinoCount
+                    if (arduinoCount > catExitCount) {
+                        catExitCount = arduinoCount
+                        val currentTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+                        historyLog.add(0, "[$currentTime] ¡Gato detectado! Total: $catExitCount")
+
+                        try {
+                            val db = Firebase.firestore
+                            val detectionData = hashMapOf(
+                                "counter_value" to catExitCount,
+                                "source" to "arduino",
+                                "detection_time" to System.currentTimeMillis()
+                            )
+                            db.collection("detections").add(detectionData)
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+
+                        visualState = 3 // Rojo temporalmente
+                    } else if (arduinoCount < catExitCount) {
+                        catExitCount = arduinoCount
+                    }
+                } else {
+                    // Si falla la conexión, aumentamos el contador de intentos fallidos
+                    failedAttempts++
+                    if (failedAttempts >= 2 && isConnected) {
+                        isConnected = false
+                        visualState = 4 // Estado: Conexión Perdida / Reconectando
+                        val currentTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+                        historyLog.add(0, "[$currentTime] Conexión perdida. Intentando reconectar...")
+                    }
                 }
                 
                 delay(3000)
 
-                // Si estaba en rojo, tras un rato volver a Amarillo
-                if (visualState == 3) {
-                    delay(4000) // Mostrar el rojo por 4 segundos (como en el Arduino)
-                    visualState = 2 // Pasar a amarillo (Actividad reciente)
+                // Si estaba en rojo, volver a Amarillo (solo si seguimos conectados)
+                if (visualState == 3 && isConnected) {
+                    delay(4000) 
+                    if (visualState == 3) visualState = 2 
                 }
             }
         } else {
@@ -264,6 +285,7 @@ fun ArduinoControlScreen(onLogout: () -> Unit = {}) {
                             1 -> Pair(Color(0xFF00FF00), "En Reposo")
                             2 -> Pair(Color(0xFFFFD700), "Estado Alerta")
                             3 -> Pair(Color(0xFFFF0000), "Alerta\n¡Gato detectado!")
+                            4 -> Pair(Color(0xFFFF9800), "Conexión Perdida\nReconectando...") // Estado 4: Naranja
                             else -> Pair(Color.Gray, "Sistema Apagado")
                         }
 

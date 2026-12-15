@@ -9,9 +9,9 @@
               <option name="connection">
                 <ConnectionSetting>
                   <option name="appId" value="com.example.myapplication" />
-                  <option name="mobileSdkAppId" value="1:306050976579:android:46742abe80d384576cfdf6" />
-                  <option name="projectId" value="device-streaming-22ef63ec" />
-                  <option name="projectNumber" value="306050976579" />
+                  <option name="mobileSdkAppId" value="1:561130109558:android:b550e0f4125f3795dfbd57" />
+                  <option name="projectId" value="arduino-iot-c9a10" />
+                  <option name="projectNumber" value="561130109558" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
